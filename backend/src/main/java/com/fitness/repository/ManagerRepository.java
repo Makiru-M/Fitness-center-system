@@ -89,11 +89,11 @@ public class ManagerRepository {
                 COALESCE(mn.NotesText, 'Немає обмежень') AS NotesText,
                 pl.ItemName AS ActiveSubscriptionName,
                 cs.EndDate AS ActiveSubscriptionEndDate,
-                COALESCE(cs.CurrentStatus, 'None') AS ActiveSubscriptionStatus
+                CASE WHEN cs.CurrentStatus = 'Active' AND cs.StartDate > CURRENT_DATE THEN 'Scheduled' ELSE COALESCE(cs.CurrentStatus, 'None') END AS ActiveSubscriptionStatus
             FROM Clients c
             LEFT JOIN MedicalNotes mn ON c.ID_Client = mn.ID_Client
             LEFT JOIN LATERAL (
-                SELECT cs_inner.EndDate, cs_inner.CurrentStatus, s_inner.ID_Item
+                SELECT cs_inner.StartDate, cs_inner.EndDate, cs_inner.CurrentStatus, s_inner.ID_Item
                 FROM ClientSubscriptions cs_inner
                 JOIN Sales s_inner ON cs_inner.ID_Sale = s_inner.ID_Sale
                 WHERE s_inner.ID_Client = c.ID_Client

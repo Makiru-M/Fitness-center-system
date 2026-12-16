@@ -57,7 +57,7 @@ export function initM3DateLimits() {
 
   const activeSubStatus = client?.activeSubscriptionStatus || client?.activeSubStatus || null;
   const rawSubEndDate = client?.activeSubscriptionEndDate || client?.activeSubEndDate || null;
-  const isSubActiveOrFrozen = (activeSubStatus === 'Active' || activeSubStatus === 'Frozen');
+  const isSubActiveOrFrozen = (activeSubStatus === 'Active' || activeSubStatus === 'Frozen' || activeSubStatus === 'Scheduled');
 
   let activeSubEndDate = null;
   if (isSubActiveOrFrozen && rawSubEndDate) {
@@ -346,6 +346,7 @@ export function previewM4ClientStatus(val) {
   const status = client.activeSubscriptionStatus || client.activeSubStatus || 'None';
   const isSubActive = status.toLowerCase() === 'active';
   const isSubFrozen = status.toLowerCase() === 'frozen';
+  const isSubScheduled = status.toLowerCase() === 'scheduled';
 
   if (subNameEl) {
     subNameEl.textContent = client.activeSubscriptionName || client.activeSubName || 'Відсутній';
@@ -358,6 +359,9 @@ export function previewM4ClientStatus(val) {
     } else if (isSubFrozen) {
       subStatusEl.textContent = 'Frozen';
       subStatusEl.className = 'badge badge-cyan';
+    } else if (isSubScheduled) {
+      subStatusEl.textContent = 'Очікує активації';
+      subStatusEl.className = 'badge badge-scheduled';
     } else if (status === 'Expired') {
       subStatusEl.textContent = 'Expired';
       subStatusEl.className = 'badge badge-expired';
@@ -548,9 +552,15 @@ export async function renderM2ClientsTable(searchTerm = '') {
         badgeClass = 'badge-active';
       } else if (subStatus === 'frozen') {
         badgeClass = 'badge-frozen';
+      } else if (subStatus === 'scheduled') {
+        badgeClass = 'badge-scheduled';
       } else if (!c.activeSubscriptionStatus && !c.activeSubStatus || subStatus === 'немає' || subStatus === 'none') {
         badgeClass = 'badge-neutral';
       }
+
+      const statusLabel = subStatus === 'scheduled'
+        ? 'Очікує активації'
+        : (c.activeSubscriptionStatus || c.activeSubStatus || 'Немає');
 
       const hasMedNotes = c.medicalNotes && c.medicalNotes.trim() && !isTrivialMedNotes(c.medicalNotes);
       const row = document.createElement('tr');
@@ -569,7 +579,7 @@ export async function renderM2ClientsTable(searchTerm = '') {
           ` : '<span class="text-xs text-slate-500 font-mono">Немає</span>'}
         </td>
         <td>
-          <span class="badge ${badgeClass}">${activeSubscriptionStatus || 'Немає'}</span>
+          <span class="badge ${badgeClass}">${statusLabel}</span>
         </td>
         <td>
           ${hasMedNotes ? `
@@ -669,7 +679,7 @@ export async function handleM3Sale(e) {
   const client = (cachedClients || []).find(c => c.clientId === clientId);
   const activeSubStatus = client?.activeSubscriptionStatus || client?.activeSubStatus || null;
   const rawSubEndDate = client?.activeSubscriptionEndDate || client?.activeSubEndDate || null;
-  const isSubActiveOrFrozen = (activeSubStatus === 'Active' || activeSubStatus === 'Frozen');
+  const isSubActiveOrFrozen = (activeSubStatus === 'Active' || activeSubStatus === 'Frozen' || activeSubStatus === 'Scheduled');
 
   let activeSubEndDate = null;
   if (isSubActiveOrFrozen && rawSubEndDate) {

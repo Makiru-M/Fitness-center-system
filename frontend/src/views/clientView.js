@@ -231,6 +231,10 @@ export async function renderClientDashboard() {
         subBadge.className = `badge badge-${(activeSub.currentStatus || 'active').toLowerCase()}`;
         if (activeSub.currentStatus === 'Frozen') {
           subBadge.textContent = 'Заморожено';
+        } else if (activeSub.currentStatus === 'Scheduled') {
+          subBadge.textContent = activeSub.startDate
+            ? `Очікує активації (з ${activeSub.startDate})`
+            : 'Очікує активації';
         } else if (activeSub.currentStatus === 'Active') {
           subBadge.textContent = `Активний (${activeSub.itemName})`;
         } else {
@@ -438,7 +442,7 @@ export async function populateCl2Options() {
 
     // Find the latest active/frozen subscription
     const eligibleSubs = (cachedClientSubscriptions || []).filter(s => {
-      const isStatusOk = s.currentStatus === 'Active' || s.currentStatus === 'Frozen';
+      const isStatusOk = s.currentStatus === 'Active' || s.currentStatus === 'Frozen' || s.currentStatus === 'Scheduled';
       const endStr = typeof s.endDate === 'string' ? s.endDate.substring(0, 10) : '';
       return isStatusOk && endStr >= todayStr;
     });
@@ -1123,7 +1127,7 @@ export async function populateCl45Options() {
       }
     }
     const latestSub = getLatestClientSubscription(cachedClientSubscriptions);
-    const hasActiveSub = latestSub && latestSub.currentStatus === 'Active';
+    const hasActiveSub = latestSub && (latestSub.currentStatus === 'Active' || latestSub.currentStatus === 'Scheduled');
     const isFrozen = latestSub && latestSub.currentStatus === 'Frozen';
     const cl5SubmitBtn = document.getElementById('cl5-submit-btn');
     const cl5Warning = document.getElementById('cl5-no-sub-warning');
@@ -1234,7 +1238,7 @@ export async function openGroupBookingModal(instanceId) {
   }
 
   const latestSub = getLatestClientSubscription(cachedClientSubscriptions);
-  const hasActiveSub = latestSub && latestSub.currentStatus === 'Active';
+  const hasActiveSub = latestSub && (latestSub.currentStatus === 'Active' || latestSub.currentStatus === 'Scheduled');
   const isFrozen = latestSub && latestSub.currentStatus === 'Frozen';
   const saleIdInput = document.getElementById('modal-cl4-sale-id');
   if (saleIdInput) {
@@ -1297,7 +1301,7 @@ export async function confirmGroupBooking() {
   }
 
   const latestSub = getLatestClientSubscription(cachedClientSubscriptions);
-  if (!latestSub || latestSub.currentStatus !== 'Active') {
+  if (!latestSub || (latestSub.currentStatus !== 'Active' && latestSub.currentStatus !== 'Scheduled')) {
     if (latestSub && latestSub.currentStatus === 'Frozen') {
       showToast('Запис неможливий: ваш абонемент заморожено. Достроково скасувати заморозку можна у вкладці «Абонемент».', 'warning');
     } else {
@@ -1337,7 +1341,7 @@ export async function confirmGroupBooking() {
       showToast(`Помилка запису: ${err.message}`, 'danger');
     }
   } finally {
-    if (confirmBtn && latestSub && latestSub.currentStatus === 'Active') confirmBtn.disabled = false;
+    if (confirmBtn && latestSub && (latestSub.currentStatus === 'Active' || latestSub.currentStatus === 'Scheduled')) confirmBtn.disabled = false;
   }
 }
 
@@ -1356,7 +1360,7 @@ export async function handleCl5Booking(e) {
   const itemId = itemVal ? parseInt(itemVal, 10) : null;
 
   const latestSub = getLatestClientSubscription(cachedClientSubscriptions);
-  if (!latestSub || latestSub.currentStatus !== 'Active') {
+  if (!latestSub || (latestSub.currentStatus !== 'Active' && latestSub.currentStatus !== 'Scheduled')) {
     if (latestSub && latestSub.currentStatus === 'Frozen') {
       showToast('Запис неможливий: ваш абонемент заморожено. Достроково скасувати заморозку можна у вкладці «Абонемент».', 'warning');
     } else {
@@ -1403,7 +1407,7 @@ export async function handleCl5Booking(e) {
       showToast(`Помилка запису: ${err.message}`, 'danger');
     }
   } finally {
-    if (cl5SubmitBtn && latestSub && latestSub.currentStatus === 'Active') cl5SubmitBtn.disabled = false;
+    if (cl5SubmitBtn && latestSub && (latestSub.currentStatus === 'Active' || latestSub.currentStatus === 'Scheduled')) cl5SubmitBtn.disabled = false;
   }
 }
 

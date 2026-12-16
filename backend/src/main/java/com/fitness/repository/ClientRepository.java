@@ -175,7 +175,9 @@ public class ClientRepository {
     public List<ClientSubscriptionDto> getMySubscriptions() {
         JdbcTemplate jdbc = dataSourceService.getJdbcTemplate();
         String sql = """
-            SELECT cs.ID_ClientSub, cs.ID_Sale, pl.ItemName, cs.StartDate, cs.EndDate, cs.CurrentStatus, cs.RemainingFreezingDays, s.SalePrice
+            SELECT cs.ID_ClientSub, cs.ID_Sale, pl.ItemName, cs.StartDate, cs.EndDate,
+                   CASE WHEN cs.CurrentStatus = 'Active' AND cs.StartDate > CURRENT_DATE THEN 'Scheduled' ELSE cs.CurrentStatus END AS CurrentStatus,
+                   cs.RemainingFreezingDays, s.SalePrice
             FROM ClientSubscriptions cs
             JOIN Sales s ON cs.ID_Sale = s.ID_Sale
             JOIN PriceList pl ON s.ID_Item = pl.ID_Item

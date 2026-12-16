@@ -154,8 +154,12 @@ export function openEditClientModal(clientId) {
 
   const birthEl = document.getElementById('edit-client-birthdate');
   if (birthEl) {
-    birthEl.value = client.birthDate || '1995-01-01';
+    const val = client.birthDate || '1995-01-01';
+    birthEl.value = val;
     applyBirthDateLimits(birthEl);
+    if (birthEl._flatpickr) {
+      birthEl._flatpickr.setDate(val, false);
+    }
   }
 
   const genderEl = document.getElementById('edit-client-gender');
@@ -236,8 +240,12 @@ export function openEditCoachModal(coachId) {
 
   const birthEl = document.getElementById('edit-coach-birthdate');
   if (birthEl) {
-    birthEl.value = emp.birthDate || '1990-01-01';
+    const val = emp.birthDate || '1990-01-01';
+    birthEl.value = val;
     applyBirthDateLimits(birthEl);
+    if (birthEl._flatpickr) {
+      birthEl._flatpickr.setDate(val, false);
+    }
   }
 
   const specEl = document.getElementById('edit-coach-spec');
@@ -332,8 +340,12 @@ export function openEditStaffModal(staffId) {
 
   const birthEl = document.getElementById('edit-staff-birthdate');
   if (birthEl) {
-    birthEl.value = emp.birthDate || '1990-01-01';
+    const val = emp.birthDate || '1990-01-01';
+    birthEl.value = val;
     applyBirthDateLimits(birthEl);
+    if (birthEl._flatpickr) {
+      birthEl._flatpickr.setDate(val, false);
+    }
   }
 
   const posEl = document.getElementById('edit-staff-position');
