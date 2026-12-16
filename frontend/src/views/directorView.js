@@ -643,7 +643,7 @@ export async function populateDirectorDropdowns() {
     }
 
     // D10 ClassTypes (dynamically populated from API)
-    const d10Ct = document.getElementById('d10-classtype');
+    const d10Ct = document.getElementById('d10-classtype') || document.getElementById('d11-classtype');
     if (d10Ct) {
       d10Ct.innerHTML = '';
       if (classTypes && classTypes.length > 0) {
@@ -666,19 +666,20 @@ export async function populateDirectorDropdowns() {
     }
 
     // D10 & D11 Halls
-    const d10Hall = document.getElementById('d10-hall');
-    const d11Hall = document.getElementById('d11-hall') || document.getElementById('d12-hall');
-    if (d10Hall) {
-      d10Hall.innerHTML = '';
-      if (d11Hall) d11Hall.innerHTML = '';
+    const hallSelects = [
+      document.getElementById('d10-hall'),
+      document.getElementById('d11-hall'),
+      document.getElementById('d12-hall')
+    ].filter(Boolean);
+    hallSelects.forEach(sel => {
+      sel.innerHTML = '';
       halls.forEach(h => {
         const opt = document.createElement('option');
         opt.value = h.hallId;
         opt.textContent = `${h.hallName} (${h.maxCapacity} місць)`;
-        d10Hall.appendChild(opt);
-        if (d11Hall) d11Hall.appendChild(opt.cloneNode(true));
+        sel.appendChild(opt);
       });
-    }
+    });
 
     // D7 Decommission Hall
     const d7Decom = document.getElementById('d7-decom-hall') || document.getElementById('d8-decom-hall');
@@ -709,21 +710,21 @@ export async function populateDirectorDropdowns() {
     }
 
     // D10 & D11 Coaches
-    const d10Coach = document.getElementById('d10-coach');
-    const d11Coach = document.getElementById('d11-coach') || document.getElementById('d12-coach');
-    if (d10Coach) {
-      d10Coach.innerHTML = '<option value="" disabled selected>-- Оберіть тренера --</option>';
-      if (d11Coach) d11Coach.innerHTML = '<option value="" disabled selected>-- Оберіть тренера --</option>';
+    const coachSelects = [
+      document.getElementById('d10-coach'),
+      document.getElementById('d11-coach'),
+      document.getElementById('d12-coach')
+    ].filter(Boolean);
+    coachSelects.forEach(sel => {
+      sel.innerHTML = '<option value="" disabled selected>-- Оберіть тренера --</option>';
       coaches.forEach(c => {
         const opt = document.createElement('option');
         opt.value = c.coachId;
         opt.textContent = `${c.fullName} (${c.specializationName || c.specName || 'Тренер'})`;
-        d10Coach.appendChild(opt);
-        if (d11Coach) d11Coach.appendChild(opt.cloneNode(true));
+        sel.appendChild(opt);
       });
-      refreshCombobox(d10Coach);
-      if (d11Coach) refreshCombobox(d11Coach);
-    }
+      refreshCombobox(sel);
+    });
   } catch (err) {
     console.warn('Error populating director dropdowns:', err);
   }

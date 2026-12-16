@@ -741,6 +741,45 @@ BEGIN
 END;
 $$;
 
+-- 6.7-A1. Перевірка активного абонемента за ID чеку продажу (SECURITY DEFINER)
+CREATE OR REPLACE FUNCTION fn_assert_active_subscription_by_sale(p_sale_id integer)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_current_status VARCHAR(20);
+    v_start_date     DATE;
+    v_end_date       DATE;
+BEGIN
+    IF p_sale_id IS NULL THEN
+        RAISE EXCEPTION 'Неможливо перевірити абонемент: не вказано дійсний чек продажу.';
+    END IF;
+
+    SELECT cs.CurrentStatus, cs.StartDate, cs.EndDate
+    INTO v_current_status, v_start_date, v_end_date
+    FROM ClientSubscriptions cs
+    WHERE cs.ID_Sale = p_sale_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Абонемент за чеком % не знайдено або операція не пов''язана з абонементом.', p_sale_id;
+    END IF;
+
+    IF v_current_status = 'Frozen' THEN
+        RAISE EXCEPTION 'Вхід заблоковано: абонемент клієнта заморожено. Для відвідування необхідно розморозити абонемент.';
+    END IF;
+
+    IF v_current_status = 'Active' AND v_start_date > CURRENT_DATE THEN
+        RAISE EXCEPTION 'Вхід заблоковано: абонемент клієнта ще не почав діяти (початок з %).', to_char(v_start_date, 'DD.MM.YYYY');
+    END IF;
+
+    IF v_current_status <> 'Active' OR v_end_date < CURRENT_DATE THEN
+        RAISE EXCEPTION 'У клієнта немає активного дійсного абонемента для входу в зал!';
+    END IF;
+END;
+$$;
+
 -- 6.7-B. Реєстрація відвідування залу (Check-in турнікета, Задача M4, SECURITY DEFINER)
 CREATE OR REPLACE FUNCTION sp_register_visit(
     p_client_id INT,
@@ -758,11 +797,12 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-    v_client_name VARCHAR;
-    v_hall_name   VARCHAR;
-    v_sale_id     INT;
-    v_visit_id    INT;
-    v_sub_status  VARCHAR(20);
+    v_client_name       VARCHAR;
+    v_hall_name         VARCHAR;
+    v_sale_id           INT;
+    v_visit_id          INT;
+    v_sub_status        VARCHAR(20);
+    v_future_start_date DATE;
 BEGIN
     -- 1. Валідація зали
     v_hall_name := fn_assert_hall_available(p_hall_id);
@@ -777,6 +817,7 @@ BEGIN
     JOIN Sales s ON cs.ID_Sale = s.ID_Sale
     WHERE s.ID_Client = p_client_id
       AND cs.CurrentStatus = 'Active'
+      AND cs.StartDate <= CURRENT_DATE
       AND cs.EndDate >= CURRENT_DATE
     ORDER BY cs.EndDate DESC
     LIMIT 1;
@@ -793,7 +834,21 @@ BEGIN
         ) THEN
             RAISE EXCEPTION 'Вхід заблоковано: абонемент клієнта заморожено. Для відвідування необхідно розморозити абонемент.';
         ELSE
-            RAISE EXCEPTION 'У клієнта немає активного дійсного абонемента для входу в зал!';
+            SELECT cs.StartDate
+            INTO v_future_start_date
+            FROM ClientSubscriptions cs
+            JOIN Sales s ON cs.ID_Sale = s.ID_Sale
+            WHERE s.ID_Client = p_client_id
+              AND cs.CurrentStatus = 'Active'
+              AND cs.StartDate > CURRENT_DATE
+            ORDER BY cs.StartDate ASC
+            LIMIT 1;
+
+            IF FOUND THEN
+                RAISE EXCEPTION 'Вхід заблоковано: абонемент клієнта ще не почав діяти (початок з %).', to_char(v_future_start_date, 'DD.MM.YYYY');
+            ELSE
+                RAISE EXCEPTION 'У клієнта немає активного дійсного абонемента для входу в зал!';
+            END IF;
         END IF;
     END IF;
 

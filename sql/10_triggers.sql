@@ -340,9 +340,11 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-    v_client_id        INTEGER;
-    v_latest_status    VARCHAR(20);
-    v_sub_end_date     DATE;
+    v_client_id         INTEGER;
+    v_target_date       DATE;
+    v_latest_status     VARCHAR(20);
+    v_sub_end_date      DATE;
+    v_future_start_date DATE;
 BEGIN
     IF NEW.ID_Sale IS NOT NULL THEN
         SELECT ID_Client INTO v_client_id
@@ -354,12 +356,22 @@ BEGIN
         RAISE EXCEPTION 'Неможливо перевірити абонемент: не вказано дійсний чек продажу або клієнта.';
     END IF;
 
+    IF TG_TABLE_NAME = 'personaltrainings' THEN
+        v_target_date := NEW.TrainingDateTime::date;
+    ELSIF TG_TABLE_NAME = 'groupclassbookings' THEN
+        SELECT ClassDate INTO v_target_date
+        FROM GroupClassInstances
+        WHERE ID_Instance = NEW.ID_Instance;
+    END IF;
+    v_target_date := COALESCE(v_target_date, CURRENT_DATE);
+
     SELECT cs.CurrentStatus, cs.EndDate
     INTO v_latest_status, v_sub_end_date
     FROM ClientSubscriptions cs
     JOIN Sales s ON cs.ID_Sale = s.ID_Sale
     WHERE s.ID_Client = v_client_id
-      AND cs.EndDate >= CURRENT_DATE
+      AND cs.StartDate <= v_target_date
+      AND cs.EndDate >= v_target_date
     ORDER BY cs.EndDate DESC, cs.ID_ClientSub DESC
     LIMIT 1;
 
@@ -368,7 +380,23 @@ BEGIN
     END IF;
 
     IF v_latest_status IS NULL OR v_latest_status <> 'Active' THEN
-        RAISE EXCEPTION 'Запис неможливий: відсутній активний абонемент.';
+        SELECT cs.StartDate
+        INTO v_future_start_date
+        FROM ClientSubscriptions cs
+        JOIN Sales s ON cs.ID_Sale = s.ID_Sale
+        WHERE s.ID_Client = v_client_id
+          AND cs.CurrentStatus = 'Active'
+          AND cs.StartDate > v_target_date
+        ORDER BY cs.StartDate ASC
+        LIMIT 1;
+
+        IF FOUND THEN
+            RAISE EXCEPTION 'Запис неможливий: абонемент клієнта ще не діє на дату тренування % (початок дії з %).',
+                to_char(v_target_date, 'DD.MM.YYYY'), to_char(v_future_start_date, 'DD.MM.YYYY');
+        ELSE
+            RAISE EXCEPTION 'Запис неможливий: відсутній активний абонемент на дату тренування %.',
+                to_char(v_target_date, 'DD.MM.YYYY');
+        END IF;
     END IF;
 
     RETURN NEW;

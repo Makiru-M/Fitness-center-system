@@ -56,6 +56,14 @@ import {
   populateDirectorDropdowns
 } from '../views/directorView.js';
 
+const ROLE_TITLE_LABELS = {
+  director: 'Директор',
+  manager: 'Менеджер',
+  hr: 'HR',
+  coach: 'Тренер',
+  client: 'Клієнт'
+};
+
 export async function initApp() {
   console.log(`%c[FitnessClub IS] Ініціалізація клієнта REST API (Base URL: ${AppState.apiBaseUrl})`, 'color: #2563eb; font-weight: bold; font-size: 13px;');
 
@@ -211,10 +219,13 @@ export function updateHeaderUI() {
     if (nameEl) nameEl.textContent = AppState.currentUser.name;
     if (roleEl) roleEl.textContent = AppState.currentUser.pos || AppState.activeRole.toUpperCase();
     if (btnLabel) btnLabel.textContent = 'Вийти';
+    const roleLabel = ROLE_TITLE_LABELS[AppState.activeRole] || AppState.activeRole;
+    document.title = roleLabel ? `[${roleLabel}] FitnessClub IS` : 'FitnessClub IS';
   } else {
     if (nameEl) nameEl.textContent = 'Гість';
     if (roleEl) roleEl.textContent = 'GUEST (Неавторизований)';
     if (btnLabel) btnLabel.textContent = 'Вхід';
+    document.title = 'FitnessClub IS';
   }
 
   if (quickSelect) quickSelect.value = AppState.activeRole;

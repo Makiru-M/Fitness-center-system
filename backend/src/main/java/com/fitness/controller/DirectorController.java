@@ -7,6 +7,7 @@ import com.fitness.dto.guest.PriceListItemDto;
 import com.fitness.repository.DirectorRepository;
 import com.fitness.repository.GuestRepository;
 import com.fitness.service.DirectorService;
+import com.fitness.service.ScheduleGenerationService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,11 +24,13 @@ public class DirectorController {
     private final DirectorRepository directorRepository;
     private final GuestRepository guestRepository;
     private final DirectorService directorService;
+    private final ScheduleGenerationService scheduleGenerationService;
 
-    public DirectorController(DirectorRepository directorRepository, GuestRepository guestRepository, DirectorService directorService) {
+    public DirectorController(DirectorRepository directorRepository, GuestRepository guestRepository, DirectorService directorService, ScheduleGenerationService scheduleGenerationService) {
         this.directorRepository = directorRepository;
         this.guestRepository = guestRepository;
         this.directorService = directorService;
+        this.scheduleGenerationService = scheduleGenerationService;
     }
 
     /**
@@ -177,6 +180,7 @@ public class DirectorController {
     @PostMapping("/schedule/templates")
     public ResponseEntity<Map<String, Object>> createScheduleTemplate(@RequestBody CreateScheduleTemplateRequest request) {
         Integer templateId = directorRepository.createScheduleTemplate(request);
+        scheduleGenerationService.generateWeeklyGroupInstances(1);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "templateId", templateId,
                 "message", "Шаблон щотижневого розкладу успішно створено."
