@@ -4,7 +4,7 @@
  * Module: components/modal.js
  */
 
-import { AppState, STORAGE_KEYS, setApiBaseUrl } from '../state/state.js';
+import { AppState, STORAGE_KEYS, setApiBaseUrl, validateBirthDate, applyBirthDateLimits } from '../state/state.js';
 import { checkHealth } from '../api/apiClient.js';
 import { managerApi } from '../api/managerApi.js';
 import { hrApi } from '../api/hrApi.js';
@@ -153,7 +153,10 @@ export function openEditClientModal(clientId) {
   if (phoneEl) phoneEl.value = client.phone || '';
 
   const birthEl = document.getElementById('edit-client-birthdate');
-  if (birthEl) birthEl.value = client.birthDate || '1995-01-01';
+  if (birthEl) {
+    birthEl.value = client.birthDate || '1995-01-01';
+    applyBirthDateLimits(birthEl);
+  }
 
   const genderEl = document.getElementById('edit-client-gender');
   if (genderEl) genderEl.value = client.gender || 'Male';
@@ -183,6 +186,12 @@ export async function saveEditClientModal() {
 
   if (!fullName || !phone) {
     showToast('Заповніть обов\'язкові поля (ПІБ та телефон)!', 'warning');
+    return;
+  }
+
+  const birthErr = validateBirthDate(birthDate);
+  if (birthErr) {
+    showToast(birthErr, 'warning');
     return;
   }
 
@@ -226,7 +235,10 @@ export function openEditCoachModal(coachId) {
   if (phoneEl) phoneEl.value = emp.phone || '';
 
   const birthEl = document.getElementById('edit-coach-birthdate');
-  if (birthEl) birthEl.value = emp.birthDate || '1990-01-01';
+  if (birthEl) {
+    birthEl.value = emp.birthDate || '1990-01-01';
+    applyBirthDateLimits(birthEl);
+  }
 
   const specEl = document.getElementById('edit-coach-spec');
   if (specEl) {
@@ -273,6 +285,12 @@ export async function saveEditCoachModal() {
     return;
   }
 
+  const birthErr = validateBirthDate(birthDate);
+  if (birthErr) {
+    showToast(birthErr, 'warning');
+    return;
+  }
+
   try {
     await hrApi.updateCoach({
       coachId,
@@ -313,7 +331,10 @@ export function openEditStaffModal(staffId) {
   if (phoneEl) phoneEl.value = emp.phone || '';
 
   const birthEl = document.getElementById('edit-staff-birthdate');
-  if (birthEl) birthEl.value = emp.birthDate || '1990-01-01';
+  if (birthEl) {
+    birthEl.value = emp.birthDate || '1990-01-01';
+    applyBirthDateLimits(birthEl);
+  }
 
   const posEl = document.getElementById('edit-staff-position');
   if (posEl) {
@@ -348,6 +369,12 @@ export async function saveEditStaffModal() {
 
   if (!fullName || !phone) {
     showToast('Вкажіть ПІБ та контактний телефон!', 'warning');
+    return;
+  }
+
+  const birthErr = validateBirthDate(birthDate);
+  if (birthErr) {
+    showToast(birthErr, 'warning');
     return;
   }
 

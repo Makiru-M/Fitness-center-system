@@ -170,4 +170,14 @@ public class ManagerController {
         managerService.rejectScheduleRequest(logId);
         return ResponseEntity.ok(Map.of("message", "Запит успішно відхилено."));
     }
+
+    /**
+     * M4: Get visits log for a given date (or current date if null)
+     */
+    @GetMapping("/visits")
+    public ResponseEntity<List<ManagerVisitDto>> getVisits(
+            @RequestParam(value = "date", required = false) java.time.LocalDate date
+    ) {
+        return ResponseEntity.ok(managerService.getVisits(date));
+    }
 }

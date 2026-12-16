@@ -59,6 +59,10 @@ import {
 export async function initApp() {
   console.log(`%c[FitnessClub IS] Ініціалізація клієнта REST API (Base URL: ${AppState.apiBaseUrl})`, 'color: #2563eb; font-weight: bold; font-size: 13px;');
 
+  // Clear legacy auth/refresh tokens from localStorage to enforce per-tab sessionStorage isolation
+  localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+  localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+
   // Load saved session
   const savedUser = sessionStorage.getItem(STORAGE_KEYS.CURRENT_USER);
   if (savedUser) {
@@ -323,10 +327,22 @@ export async function handleAuthAction() {
   }
 }
 
+async function invalidateCurrentSessionIfAny() {
+  if (AppState.authToken) {
+    try {
+      await authApi.logout();
+    } catch (err) {
+      console.warn('Previous session logout error:', err);
+    }
+  }
+}
+
 export async function quickSwitchRole(role) {
   const targetRole = (role || 'guest').replace(/_role$/, '').toLowerCase();
   let matchedUserKey = Object.keys(TEST_ACCOUNTS).find(k => TEST_ACCOUNTS[k].role === targetRole);
   if (!matchedUserKey && targetRole === 'guest') matchedUserKey = 'guest_user';
+
+  await invalidateCurrentSessionIfAny();
 
   if (targetRole === 'guest') {
     setCurrentUser(null);
@@ -377,6 +393,8 @@ export async function fillAndLogin(dbUser, role) {
   if (!account) return;
   const targetRole = (role || account.role || 'guest').replace(/_role$/, '').toLowerCase();
 
+  await invalidateCurrentSessionIfAny();
+
   try {
     const res = await authApi.login(dbUser, account.pass);
     setAuthToken(res.token);
@@ -415,6 +433,8 @@ export async function handleLoginForm(e) {
   const dbUser = document.getElementById('login-username').value.trim();
   const pass = document.getElementById('login-password').value;
 
+  await invalidateCurrentSessionIfAny();
+
   try {
     const res = await authApi.login(dbUser, pass);
     setAuthToken(res.token);
@@ -447,7 +467,8 @@ export async function handleLoginForm(e) {
   }
 }
 
-export function loginAsGuest() {
+export async function loginAsGuest() {
+  await invalidateCurrentSessionIfAny();
   setCurrentUser(null);
   setAuthToken(null);
   clearRefreshToken();

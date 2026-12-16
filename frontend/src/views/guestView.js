@@ -4,7 +4,7 @@
  * Module: views/guestView.js
  */
 
-import { AppState, setCurrentUser, setActiveRole, setAuthToken, setRefreshToken, findPromo } from '../state/state.js';
+import { AppState, setCurrentUser, setActiveRole, setAuthToken, setRefreshToken, findPromo, validateBirthDate } from '../state/state.js';
 import { guestApi } from '../api/guestApi.js';
 import { authApi } from '../api/authApi.js';
 import { showToast } from '../components/toast.js';
@@ -321,6 +321,11 @@ export async function handleG1Registration(e) {
   const fullName = document.getElementById('g1-fullname').value.trim();
   const phone = document.getElementById('g1-phone').value.trim();
   const birthDate = document.getElementById('g1-birthdate').value;
+  const birthErr = validateBirthDate(birthDate);
+  if (birthErr) {
+    showToast(birthErr, 'warning');
+    return;
+  }
   const gender = document.getElementById('g1-gender').value;
   const dbUser = document.getElementById('g1-dbuser')?.value.trim() || '';
   const password = document.getElementById('g1-password')?.value || '';

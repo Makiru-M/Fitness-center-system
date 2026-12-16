@@ -2,6 +2,7 @@ package com.fitness.controller;
 
 import com.fitness.dto.guest.*;
 import com.fitness.repository.GuestRepository;
+import com.fitness.util.ValidationUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +24,7 @@ public class GuestController {
      */
     @PostMapping("/register")
     public ResponseEntity<ClientRegistrationResponse> registerClient(@RequestBody ClientRegistrationRequest request) {
+        ValidationUtils.validateBirthDate(request.birthDate());
         ClientRegistrationResponse response = guestRepository.registerClient(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

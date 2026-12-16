@@ -509,4 +509,46 @@ public class ManagerRepository {
         List<String> exists = getJdbcTemplate().query("SELECT Status FROM PT_Changelog WHERE ID_PTLog = ?", (rs, rowNum) -> rs.getString("Status"), logId);
         return exists.stream().findFirst().orElse(null);
     }
+
+    /**
+     * M4: Get manager visits log for a given date (or current date if null).
+     */
+    public List<ManagerVisitDto> getVisitsByDate(LocalDate date) {
+        String baseSelect = """
+            SELECT v.ID_Visit, c.ID_Client, c.FullName, h.HallName, v.CheckInTime, pl.ItemName
+            FROM Visits v
+            JOIN Halls h ON v.ID_Hall = h.ID_Hall
+            JOIN Sales s ON v.ID_Sale = s.ID_Sale
+            JOIN Clients c ON s.ID_Client = c.ID_Client
+            JOIN PriceList pl ON s.ID_Item = pl.ID_Item
+            """;
+
+        if (date == null) {
+            String sql = baseSelect + """
+                WHERE v.CheckInTime >= CURRENT_DATE AND v.CheckInTime < CURRENT_DATE + INTERVAL '1 day'
+                ORDER BY v.CheckInTime DESC, v.ID_Visit DESC
+                """;
+            return getJdbcTemplate().query(sql, (rs, rowNum) -> new ManagerVisitDto(
+                    rs.getInt("ID_Visit"),
+                    rs.getInt("ID_Client"),
+                    rs.getString("FullName"),
+                    rs.getString("HallName"),
+                    rs.getTimestamp("CheckInTime").toLocalDateTime(),
+                    rs.getString("ItemName")
+            ));
+        }
+
+        String sql = baseSelect + """
+            WHERE v.CheckInTime >= ? AND v.CheckInTime < ?
+            ORDER BY v.CheckInTime DESC, v.ID_Visit DESC
+            """;
+        return getJdbcTemplate().query(sql, (rs, rowNum) -> new ManagerVisitDto(
+                rs.getInt("ID_Visit"),
+                rs.getInt("ID_Client"),
+                rs.getString("FullName"),
+                rs.getString("HallName"),
+                rs.getTimestamp("CheckInTime").toLocalDateTime(),
+                rs.getString("ItemName")
+        ), date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+    }
 }

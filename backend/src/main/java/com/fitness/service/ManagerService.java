@@ -32,6 +32,7 @@ public class ManagerService {
      */
     @Transactional
     public Integer createClient(CreateClientRequest req) {
+        ValidationUtils.validateBirthDate(req.birthDate());
         if (req.phone() != null && !req.phone().isBlank()) {
             if (!ValidationUtils.isValidPhone(req.phone())) {
                 throw new BusinessLogicException("Некоректний формат номера телефону. Очікується формат +380XXXXXXXXX.");
@@ -88,6 +89,7 @@ public class ManagerService {
      */
     @Transactional
     public void updateClient(UpdateClientRequest req) {
+        ValidationUtils.validateBirthDate(req.birthDate());
         if (req.phone() != null && !req.phone().isBlank()) {
             if (!ValidationUtils.isValidPhone(req.phone())) {
                 throw new BusinessLogicException("Некоректний формат номера телефону. Очікується формат +380XXXXXXXXX.");
@@ -343,5 +345,12 @@ public class ManagerService {
      */
     public List<AvailableGroupClassDto> getAvailableGroupClasses() {
         return clientRepository.getAvailableGroupClasses();
+    }
+
+    /**
+     * M4: Get visits log for a given date (or current date if null)
+     */
+    public List<ManagerVisitDto> getVisits(LocalDate date) {
+        return managerRepository.getVisitsByDate(date);
     }
 }

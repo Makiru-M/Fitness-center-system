@@ -4,7 +4,7 @@
  * Module: views/hrView.js
  */
 
-import { AppState } from '../state/state.js';
+import { AppState, validateBirthDate } from '../state/state.js';
 import { hrApi } from '../api/hrApi.js';
 import { showToast } from '../components/toast.js';
 import { refreshCombobox } from '../components/combobox.js';
@@ -273,6 +273,11 @@ export async function handleHr1Hire(e) {
   const fullName = document.getElementById('hr1-fullname').value.trim();
   const phone = document.getElementById('hr1-phone').value.trim();
   const birthDate = document.getElementById('hr1-birthdate').value;
+  const birthErr = validateBirthDate(birthDate);
+  if (birthErr) {
+    showToast(birthErr, 'warning');
+    return;
+  }
   const specializationId = parseInt(document.getElementById('hr1-spec').value);
   const dbUser = document.getElementById('hr1-dbuser').value.trim();
   const password = document.getElementById('hr1-password').value;
@@ -344,6 +349,11 @@ export async function handleHr4Hire(e) {
   const fullName = document.getElementById('hr4-fullname').value.trim();
   const phone = document.getElementById('hr4-phone').value.trim();
   const birthDate = document.getElementById('hr4-birthdate').value;
+  const birthErr = validateBirthDate(birthDate);
+  if (birthErr) {
+    showToast(birthErr, 'warning');
+    return;
+  }
   const positionName = document.getElementById('hr4-position').value;
   const dbUser = document.getElementById('hr4-dbuser').value.trim();
   const password = document.getElementById('hr4-password').value;

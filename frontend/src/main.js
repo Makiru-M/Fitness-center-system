@@ -5,7 +5,7 @@
  */
 
 // State
-import { AppState, TEST_ACCOUNTS } from './state/state.js';
+import { AppState, TEST_ACCOUNTS, applyBirthDateLimits } from './state/state.js';
 
 // API Services
 import { apiFetch, checkHealth } from './api/apiClient.js';
@@ -235,6 +235,21 @@ export function initFlatpickr(container = document) {
   if (typeof flatpickr === 'undefined') {
     return;
   }
+
+  // 0. Apply birth date limits to all 7 birth date fields
+  const BIRTH_DATE_IDS = [
+    'g1-birthdate',
+    'm1-birthdate',
+    'hr1-birthdate',
+    'hr4-birthdate',
+    'edit-client-birthdate',
+    'edit-coach-birthdate',
+    'edit-staff-birthdate'
+  ];
+  BIRTH_DATE_IDS.forEach(id => {
+    const el = container.querySelector ? container.querySelector(`#${id}`) : document.getElementById(id);
+    if (el) applyBirthDateLimits(el);
+  });
 
   // 1. Date inputs
   const dateInputs = container.querySelectorAll ? container.querySelectorAll('input[type="date"]') : [];

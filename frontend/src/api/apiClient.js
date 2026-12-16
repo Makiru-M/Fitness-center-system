@@ -64,7 +64,7 @@ export async function apiFetch(endpoint, options = {}) {
     ...(options.headers || {})
   };
 
-  const activeToken = AppState.authToken || localStorage.getItem('fc_auth_token') || sessionStorage.getItem('fc_auth_token');
+  const activeToken = AppState.authToken || sessionStorage.getItem('fc_auth_token');
   let activeUser = AppState.currentUser;
   if (!activeUser) {
     try {

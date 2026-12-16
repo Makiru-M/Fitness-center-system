@@ -6,6 +6,7 @@ import com.fitness.exception.BusinessLogicException;
 import com.fitness.repository.AuthRepository;
 import com.fitness.repository.HrRepository;
 import com.fitness.security.SessionRegistry;
+import com.fitness.util.ValidationUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -32,6 +33,7 @@ public class HrService {
      * HR1: Hire coach via stored function sp_hire_coach
      */
     public Integer hireCoach(HireCoachRequest request) {
+        ValidationUtils.validateBirthDate(request.birthDate());
         return hrRepository.hireCoach(request);
     }
 
@@ -39,6 +41,7 @@ public class HrService {
      * HR2: Update coach details
      */
     public void updateCoach(UpdateCoachRequest request) {
+        ValidationUtils.validateBirthDate(request.birthDate());
         hrRepository.updateCoach(request);
     }
 
@@ -72,6 +75,7 @@ public class HrService {
      * HR4: Hire manager via stored function sp_hire_manager
      */
     public Integer hireManager(HireManagerRequest request) {
+        ValidationUtils.validateBirthDate(request.birthDate());
         return hrRepository.hireManager(request);
     }
 
@@ -79,6 +83,7 @@ public class HrService {
      * HR5: Update manager details
      */
     public void updateManager(UpdateManagerRequest request) {
+        ValidationUtils.validateBirthDate(request.birthDate());
         hrRepository.updateManager(request);
     }
 

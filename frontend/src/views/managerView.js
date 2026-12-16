@@ -4,7 +4,7 @@
  * Module: views/managerView.js
  */
 
-import { AppState, findPromo, TEST_ACCOUNTS } from '../state/state.js';
+import { AppState, findPromo, TEST_ACCOUNTS, validateBirthDate } from '../state/state.js';
 import { managerApi } from '../api/managerApi.js';
 import { guestApi } from '../api/guestApi.js';
 import { showToast } from '../components/toast.js';
@@ -12,7 +12,6 @@ import { refreshCombobox } from '../components/combobox.js';
 
 export let cachedClients = [];
 let cachedPriceList = [];
-let recentVisits = [];
 let cachedM5GroupClasses = [];
 let currentM5WeekOffset = 0;
 
@@ -27,6 +26,8 @@ export function switchManagerTab(tabId) {
 
   if (tabId === 'm3') {
     initM3DateLimits();
+  } else if (tabId === 'm4') {
+    renderM4VisitsTable();
   } else if (tabId === 'm5') {
     loadM5Schedule();
   } else if (tabId === 'm6') {
@@ -420,42 +421,47 @@ export async function handleM4CheckIn(e) {
   try {
     const result = await managerApi.checkIn(clientId, hallId);
     showToast(`Візит #${result.visitId} успішно зафіксовано для ${result.clientName}! (M4)`, 'success');
-
-    recentVisits.unshift({
-      id: result.visitId,
-      clientName: result.clientName,
-      hallName: result.hallName,
-      time: new Date().toLocaleTimeString(),
-      status: result.subscriptionStatus
-    });
-
-    renderM4VisitsTable();
+    await renderM4VisitsTable();
   } catch (err) {
     showToast(`Помилка пропуску: ${err.message}`, 'danger');
   }
 }
 
-export function renderM4VisitsTable() {
+export async function renderM4VisitsTable() {
   const tbody = document.getElementById('m4-visits-tbody');
+  const countEl = document.getElementById('m4-visits-count');
   if (!tbody) return;
 
-  if (!recentVisits.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-xs text-slate-400 py-4">Сьогодні ще не зареєстровано візитів на турнікеті</td></tr>';
-    return;
-  }
+  try {
+    const visits = (await managerApi.getVisits()) || [];
+    if (countEl) countEl.textContent = `Всього: ${visits.length}`;
 
-  tbody.innerHTML = '';
-  recentVisits.forEach(v => {
-    const row = document.createElement('tr');
-    row.innerHTML = `
-      <td class="font-mono text-xs text-slate-400">#${v.id}</td>
-      <td class="font-bold text-white font-heading">${v.clientName}</td>
-      <td>${v.hallName}</td>
-      <td class="font-mono text-xs text-cyan-400">${v.time}</td>
-      <td><span class="badge badge-active">${v.status || 'Active'}</span></td>
-    `;
-    tbody.appendChild(row);
-  });
+    if (!visits.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-xs text-slate-400 py-4">Сьогодні ще не зареєстровано візитів на турнікеті</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    visits.forEach(v => {
+      const parsedDate = v.checkInTime ? new Date(v.checkInTime) : null;
+      const timeStr = parsedDate && !Number.isNaN(parsedDate.getTime())
+        ? parsedDate.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : (v.checkInTime || '—');
+
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td class="font-mono text-xs text-cyan-400">${timeStr}</td>
+        <td class="font-bold text-white font-heading">${v.clientName || '—'}</td>
+        <td>${v.hallName || '—'}</td>
+        <td><span class="badge badge-active">${v.itemName || '—'}</span></td>
+      `;
+      tbody.appendChild(row);
+    });
+  } catch (err) {
+    console.warn('Failed to load today visits:', err);
+    if (countEl) countEl.textContent = 'Всього: 0';
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-xs text-rose-400 py-4">Не вдалося завантажити журнал відвідувань</td></tr>';
+  }
 }
 
 export async function handleM1NewClient(e) {
@@ -463,6 +469,11 @@ export async function handleM1NewClient(e) {
   const fullName = document.getElementById('m1-fullname').value.trim();
   const phone = document.getElementById('m1-phone').value.trim();
   const birthDate = document.getElementById('m1-birthdate').value;
+  const birthErr = validateBirthDate(birthDate);
+  if (birthErr) {
+    showToast(birthErr, 'warning');
+    return;
+  }
   const gender = document.getElementById('m1-gender').value;
   const dbUser = document.getElementById('m1-dbuser')?.value.trim() || '';
   const password = document.getElementById('m1-password')?.value || '';

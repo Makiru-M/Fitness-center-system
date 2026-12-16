@@ -13,6 +13,11 @@ export const managerApi = {
     });
   },
 
+  getVisits(date = null) {
+    const q = date ? `?date=${encodeURIComponent(date)}` : '';
+    return apiFetch(`/manager/visits${q}`);
+  },
+
   getAvailableGroupClasses() {
     return apiFetch('/manager/group-classes/available');
   },

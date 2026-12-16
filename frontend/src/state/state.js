@@ -56,7 +56,7 @@ export const AppState = {
   activeRole: 'guest',    // 'guest' | 'client' | 'manager' | 'hr' | 'coach' | 'director'
   previousRole: 'guest',  // Previous active role to restore after reconnection
   apiBaseUrl: localStorage.getItem(STORAGE_KEYS.API_URL) || 'http://localhost:8080/api',
-  authToken: localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) || sessionStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) || null,
+  authToken: sessionStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) || null,
   isServerOnline: true,   // Track backend connection status
   editingClientId: null,
   editingCoachId: null,
@@ -95,25 +95,56 @@ export function setApiBaseUrl(url) {
 export function setAuthToken(token) {
   AppState.authToken = token;
   if (token) {
-    localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
+    sessionStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
   } else {
-    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
     sessionStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
   }
 }
 
 export function setRefreshToken(token) {
   if (token) {
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, token);
+    sessionStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, token);
   } else {
-    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+    sessionStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
   }
 }
 
 export function getRefreshToken() {
-  return localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+  return sessionStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
 }
 
 export function clearRefreshToken() {
+  sessionStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
   localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+}
+
+export function getTodayDateStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function validateBirthDate(birthDateStr) {
+  if (!birthDateStr) return 'Вкажіть дату народження.';
+  if (birthDateStr > getTodayDateStr()) {
+    return 'Дата народження не може бути в майбутньому.';
+  }
+  if (birthDateStr < '1900-01-01') {
+    return 'Некоректна дата народження (не раніше 01.01.1900).';
+  }
+  return null;
+}
+
+export function applyBirthDateLimits(el) {
+  if (!el) return;
+  const maxDate = getTodayDateStr();
+  el.setAttribute('min', '1900-01-01');
+  el.setAttribute('max', maxDate);
+  if (el._flatpickr) {
+    el._flatpickr.set('minDate', '1900-01-01');
+    el._flatpickr.set('maxDate', maxDate);
+  }
 }
